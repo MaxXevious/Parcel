@@ -37,6 +37,18 @@ jobs:
           cp -R build/Build/Products/Release-iphoneos/Parcel.app Payload/
           zip -qr Parcel-unsigned.ipa Payload
 
+      # Reports whether the app icon was built into the app. It only reads files and never fails the build.
+      - name: Check the app icon
+        run: |
+          APP=build/Build/Products/Release-iphoneos/Parcel.app
+          one_line() { tr '\n' ' ' | sed 's/  */ /g' | cut -c1-900; }
+          echo "::notice title=App folder::$(ls "$APP" | one_line)"
+          echo "::notice title=Info.plist icon keys::$(plutil -p "$APP/Info.plist" 2>&1 | grep -i icon | one_line)"
+          echo "::notice title=Info.plist identity::$(plutil -p "$APP/Info.plist" 2>&1 | grep -E 'CFBundleIdentifier|UIDeviceFamily|MinimumOSVersion|DTPlatformName' | one_line)"
+          echo "::notice title=Asset catalog file::$(ls -la "$APP/Assets.car" 2>&1 | one_line)"
+          echo "::notice title=Asset catalog contents::$( (assetutil --info "$APP/Assets.car" 2>&1 || xcrun assetutil --info "$APP/Assets.car" 2>&1) | grep -E '"(Name|RenditionName|Idiom|PixelWidth)"' | sort | uniq -c | head -30 | one_line)"
+          echo "::notice title=Inside the IPA::$(unzip -l Parcel-unsigned.ipa | grep -E 'Assets.car|AppIcon|Info.plist' | one_line)"
+
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
