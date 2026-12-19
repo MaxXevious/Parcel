@@ -81,6 +81,14 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    NavigationLink {
+                        HelpView()
+                    } label: {
+                        Label("Help & version", systemImage: "questionmark.circle")
+                    }
+                }
+
+                Section {
                     Text("Parcel is an independent app. It isn't affiliated with Sonarr, Radarr, SABnzbd or NZBGet. API keys and passwords are kept in the iOS Keychain.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
