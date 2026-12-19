@@ -61,6 +61,25 @@ struct SettingsView: View {
                     }
                 }
 
+                ForEach([ServerKind.sonarr, .radarr]) { kind in
+                    if store.profiles(of: kind).count > 1 {
+                        Section("Active \(kind.title) server") {
+                            Picker(kind.title, selection: Binding<UUID?>(
+                                get: { store.active(of: kind)?.id },
+                                set: { id in
+                                    if let match = store.profiles(of: kind).first(where: { $0.id == id }) {
+                                        store.setActive(match)
+                                    }
+                                }
+                            )) {
+                                ForEach(store.profiles(of: kind)) { server in
+                                    Text(server.name).tag(Optional(server.id))
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Section {
                     Text("Parcel is an independent app. It isn't affiliated with Sonarr, Radarr, SABnzbd or NZBGet. API keys and passwords are kept in the iOS Keychain.")
                         .font(.footnote)

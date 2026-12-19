@@ -83,10 +83,32 @@ struct ArrRootView: View {
 
     var body: some View {
         NavigationStack {
-            if let profile = store.first(of: kind),
+            if let profile = store.active(of: kind),
                let client = ServiceFactory.arr(profile, secret: store.secret(for: profile)) {
                 ArrContentView(kind: kind, client: client)
-                    .id(store.revision)
+                    .id("\(profile.id.uuidString)-\(store.revision)")
+                    .toolbar {
+                        if store.profiles(of: kind).count > 1 {
+                            ToolbarItem(placement: .topBarLeading) {
+                                Menu {
+                                    ForEach(store.profiles(of: kind)) { server in
+                                        Button {
+                                            store.setActive(server)
+                                        } label: {
+                                            if server.id == profile.id {
+                                                Label(server.name, systemImage: "checkmark")
+                                            } else {
+                                                Text(server.name)
+                                            }
+                                        }
+                                    }
+                                } label: {
+                                    Label(profile.name, systemImage: "server.rack")
+                                }
+                                .accessibilityLabel("Switch \(kind.title) server")
+                            }
+                        }
+                    }
             } else {
                 MissingServerView(
                     title: "No \(kind.title) server",

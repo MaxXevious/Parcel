@@ -11,6 +11,12 @@ final class ServerStore: ObservableObject {
         }
     }
 
+    /// Which Sonarr / Radarr server the TV and Movies tabs use, keyed by `ServerKind.rawValue`.
+    @Published private(set) var activeArrIDs: [String: String] = [:] {
+        didSet { UserDefaults.standard.set(activeArrIDs, forKey: Self.activeArrKey) }
+    }
+
+    private static let activeArrKey = "parcel.activeArr.v1"
     private static let profilesKey = "parcel.profiles.v1"
     private static let activeKey = "parcel.activeDownloader.v1"
 
@@ -21,6 +27,9 @@ final class ServerStore: ObservableObject {
         }
         if let text = UserDefaults.standard.string(forKey: Self.activeKey) {
             activeDownloaderID = UUID(uuidString: text)
+        }
+        if let saved = UserDefaults.standard.dictionary(forKey: Self.activeArrKey) as? [String: String] {
+            activeArrIDs = saved
         }
     }
 
@@ -36,6 +45,19 @@ final class ServerStore: ObservableObject {
 
     func first(of kind: ServerKind) -> ServerProfile? {
         profiles.first { $0.kind == kind }
+    }
+
+    /// The server the Sonarr or Radarr tab is using: the one the person picked, otherwise the first saved.
+    func active(of kind: ServerKind) -> ServerProfile? {
+        if let text = activeArrIDs[kind.rawValue], let id = UUID(uuidString: text),
+           let match = profiles.first(where: { $0.id == id && $0.kind == kind }) {
+            return match
+        }
+        return first(of: kind)
+    }
+
+    func setActive(_ profile: ServerProfile) {
+        activeArrIDs[profile.kind.rawValue] = profile.id.uuidString
     }
 
     func profiles(of kind: ServerKind) -> [ServerProfile] {
@@ -62,6 +84,9 @@ final class ServerStore: ObservableObject {
     func delete(_ profile: ServerProfile) {
         profiles.removeAll { $0.id == profile.id }
         Keychain.delete(profile.id.uuidString)
+        if activeArrIDs[profile.kind.rawValue] == profile.id.uuidString {
+            activeArrIDs[profile.kind.rawValue] = nil
+        }
         if activeDownloaderID == profile.id {
             activeDownloaderID = downloaders.first?.id
         }
