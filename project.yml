@@ -20,6 +20,8 @@ targets:
       properties:
         CFBundleDisplayName: Parcel
         ParcelCommit: $(PARCEL_COMMIT)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
